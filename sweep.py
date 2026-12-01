@@ -2,9 +2,11 @@ import numpy as np, torch
 from torch.utils.data import DataLoader
 from prepare import build_vocab, compute_stats, FoodDataset
 from train import NutritionNet
+import sys
 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
-ck = torch.load("checkpoint/best.pt", map_location=dev, weights_only=False)
+tag = sys.argv[1] if len(sys.argv) > 1 else "F1_layer4"
+ck = torch.load(f"runs/{tag}/best.pt", map_location=dev, weights_only=False)
 vocab = build_vocab()
 stats = ck.get("stats") or compute_stats()
 model = NutritionNet(ck["num_classes"], pretrained=False)

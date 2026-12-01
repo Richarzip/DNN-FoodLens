@@ -10,3 +10,15 @@ checkpoint/
 .cache/
 .virtual_documents/
 advancedcv___food500_cap/
+food500cap/
+temp/
+.tmp*
+
+runs/
+*.pt
+nltk_data/
+ARCTIC/data/
+ARCTIC/model/
+ARCTIC/*.json
+preds.json
+log_*.txt

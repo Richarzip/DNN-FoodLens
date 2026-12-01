@@ -25,6 +25,13 @@ TOTAL_KEYS = ("total_weight_g", "total_calories_kcal", "protein_g", "fat_g", "ca
     }
 '''
 
+def eval_transform():
+    return transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+    ])
+
 def load_records(split):
     recs = []
     with open(DATA_ROOT / "annotations" / f"{split}.jsonl", encoding="utf-8") as f:
@@ -73,16 +80,15 @@ class FoodDataset(Dataset):
         self.unknown = 0
 
         if train_aug:
-            trans = [transforms.Resize((224, 224)),
-                    transforms.RandomHorizontalFlip(),
-                    transforms.ColorJitter(0.2, 0.2, 0.2)]
+            self.transform = transforms.Compose([
+                transforms.Resize((224, 224)),
+                transforms.RandomHorizontalFlip(),
+                transforms.ColorJitter(0.2, 0.2, 0.2),
+                transforms.ToTensor(),
+                transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+            ])
         else:
-            trans = [transforms.Resize((224, 224))]
-
-        self.transform = transforms.Compose(trans + [
-            transforms.ToTensor(),
-            transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
-        ])
+            self.transform = eval_transform()
 
 
     def __len__(self):
