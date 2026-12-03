@@ -1,24 +1,80 @@
+# ---------- Python ----------
 .venv/
 __pycache__/
-*.pyc
-
-.idea/
-data/
-checkpoint/
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .ipynb_checkpoints/
-
-.cache/
 .virtual_documents/
-advancedcv___food500_cap/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------- 编辑器 / 系统 ----------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 数据（体积大、可重新获取，绝不入库） ----------
+# 任务二：nutrition5k-student-v1（annotations + images，1.2 GB）
+data/
+# 任务一：Food-500 Cap 导出图与 json（567 MB）
 food500cap/
+# 任务一：HF datasets 的 arrow 缓存（2.9 GB）
+advancedcv___food500_cap/
+.cache/
 temp/
 .tmp*
+_tmp/
+chkpt_tmp/
 
-runs/
+# ---------- 模型权重 ----------
 *.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.h5
+*.bin
+
+# ---------- 训练产物 ----------
+# 早期脚本直接往 checkpoint/ 写，整目录忽略
+checkpoint/
+# 每组实验只保留小的 json 记录（config/history/result/stats/vocab），
+# 权重、曲线图、日志都不进仓库。
+runs/*/*
+!runs/*/*.json
+runs_cls/*/*
+!runs_cls/*/*.json
+runs_cascade/*/*
+!runs_cascade/*/*.json
+runs_seq2seq/*/*
+!runs_seq2seq/*/*.json
+
+# 推理 / 可视化产物
+viz/
+preds*.json
+outputs/
+log_*.txt
+*.log
+
+# ---------- NLTK 数据（METEOR 用，自行下载） ----------
 nltk_data/
+
+# ---------- 队友代码副本 ----------
+# FoodLens_part1 已入库；任务一目录是它的逐字节拷贝，不再重复提交。
+FoodLens任务一/
+
+# ---------- ARCTIC（Flickr8k 教学 notebook） ----------
 ARCTIC/data/
 ARCTIC/model/
+ARCTIC/checkpoint/
+ARCTIC/output/
 ARCTIC/*.json
-preds.json
-log_*.txt
+ARCTIC/*.ckpt
+ARCTIC/*.pth
