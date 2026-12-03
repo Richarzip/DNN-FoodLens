@@ -1,0 +1,14 @@
+{
+  "epochs": 30,
+  "batch": 16,
+  "lr": 0.0003,
+  "patience": 5,
+  "workers": 0,
+  "unfreeze": 1,
+  "limit": 0,
+  "tag": "seq2seq_l4",
+  "dump": "",
+  "seed": 0,
+  "max_len": 384,
+  "vocab": 766
+}

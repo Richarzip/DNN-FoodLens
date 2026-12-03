@@ -1,0 +1,37 @@
+{
+  "parse_rate": 0.0,
+  "f1": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 1766,
+    "p": 0.0,
+    "r": 0.0,
+    "f1": 0.0
+  },
+  "mse_failed_as_median": {
+    "per_field": {
+      "total_weight_g": 28758.1,
+      "total_calories_kcal": 47727.4,
+      "protein_g": 362.7,
+      "fat_g": 202.2,
+      "carbohydrate_g": 550.3
+    },
+    "mae_per_field": {
+      "total_weight_g": 119.1,
+      "total_calories_kcal": 167.5,
+      "protein_g": 14.6,
+      "fat_g": 11.1,
+      "carbohydrate_g": 16.6
+    },
+    "mse": 15520.143855731227,
+    "mae": 65.79150197628455
+  },
+  "sec": 203.6,
+  "n": 506,
+  "BLEU-4": 0.0859,
+  "METEOR": 0.36,
+  "ROUGE-L": 0.5216,
+  "tag": "overfit",
+  "epoch": 8,
+  "val_loss": 1.6857102050503285
+}

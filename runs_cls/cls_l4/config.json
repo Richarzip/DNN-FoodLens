@@ -1,0 +1,14 @@
+{
+  "tag": "cls_l4",
+  "model": "resnet18 + conv1x1 heatmap + spatial max",
+  "unfreeze": "l4",
+  "epochs": 15,
+  "batch": 32,
+  "lr": 0.0003,
+  "lr_backbone": 3e-05,
+  "seed": 0,
+  "num_classes": 156,
+  "trainable_params": 8473756,
+  "vocab_source": "runs\\F1_e40\\vocab.json",
+  "pos_weight_clamp": "1..20"
+}

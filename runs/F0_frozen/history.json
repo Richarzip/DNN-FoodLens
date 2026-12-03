@@ -1,0 +1,452 @@
+[
+  {
+    "epoch": 1,
+    "loss": 1.351336495910984,
+    "cls": 0.6642133223898294,
+    "w": 1.0056495501303693,
+    "t": 0.1842984114578384,
+    "val_f1": 0.0962087240114146,
+    "val_p": 0.17455621301775148,
+    "val_r": 0.06640405177265053,
+    "val_avg_pred": 1.6328502415458936,
+    "val_max_prob": 0.824865460395813,
+    "val_w_mae_g": 33.958910596994585,
+    "val_w_mae_g_hit": 37.954357696791824,
+    "val_per_field": {
+      "total_weight_g": 14327.1,
+      "total_calories_kcal": 31374.6,
+      "protein_g": 285.1,
+      "fat_g": 123.1,
+      "carbohydrate_g": 226.6
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 82.7,
+      "total_calories_kcal": 134.8,
+      "protein_g": 12.7,
+      "fat_g": 8.4,
+      "carbohydrate_g": 11.1
+    },
+    "val_mse": 9267.305599494797,
+    "val_mae": 49.932891060646746
+  },
+  {
+    "epoch": 2,
+    "loss": 0.829248914971527,
+    "cls": 0.5511070143676804,
+    "w": 0.2956236845425707,
+    "t": 0.1303300629565102,
+    "val_f1": 0.2074810052600818,
+    "val_p": 0.21580547112462006,
+    "val_r": 0.19977490151941474,
+    "val_avg_pred": 3.973429951690821,
+    "val_max_prob": 0.906130850315094,
+    "val_w_mae_g": 31.35294175027258,
+    "val_w_mae_g_hit": 32.877233865227495,
+    "val_per_field": {
+      "total_weight_g": 12277.5,
+      "total_calories_kcal": 28838.4,
+      "protein_g": 274.5,
+      "fat_g": 138.6,
+      "carbohydrate_g": 200.9
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 78.7,
+      "total_calories_kcal": 125.5,
+      "protein_g": 12.0,
+      "fat_g": 8.5,
+      "carbohydrate_g": 10.7
+    },
+    "val_mse": 8346.008328789107,
+    "val_mae": 47.07934266417134
+  },
+  {
+    "epoch": 3,
+    "loss": 0.7397180610584132,
+    "cls": 0.503501461982931,
+    "w": 0.24054278964869888,
+    "t": 0.11594520448695093,
+    "val_f1": 0.23184507799892418,
+    "val_p": 0.2220504894384338,
+    "val_r": 0.2425436128306134,
+    "val_avg_pred": 4.688405797101449,
+    "val_max_prob": 0.891647219657898,
+    "val_w_mae_g": 31.61994984744302,
+    "val_w_mae_g_hit": 33.44483399003951,
+    "val_per_field": {
+      "total_weight_g": 11289.6,
+      "total_calories_kcal": 23711.7,
+      "protein_g": 238.2,
+      "fat_g": 115.3,
+      "carbohydrate_g": 184.3
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 76.4,
+      "total_calories_kcal": 114.5,
+      "protein_g": 11.6,
+      "fat_g": 7.8,
+      "carbohydrate_g": 9.7
+    },
+    "val_mse": 7107.825181571992,
+    "val_mae": 43.99791324332895
+  },
+  {
+    "epoch": 4,
+    "loss": 0.6743506190101748,
+    "cls": 0.46671848117642367,
+    "w": 0.20267916097918365,
+    "t": 0.1062925567195597,
+    "val_f1": 0.24518042511122096,
+    "val_p": 0.21859850154252974,
+    "val_r": 0.2791221159257175,
+    "val_avg_pred": 5.480676328502415,
+    "val_max_prob": 0.9331188797950745,
+    "val_w_mae_g": 30.324197042504924,
+    "val_w_mae_g_hit": 32.14995002746582,
+    "val_per_field": {
+      "total_weight_g": 11130.1,
+      "total_calories_kcal": 22303.5,
+      "protein_g": 234.7,
+      "fat_g": 110.1,
+      "carbohydrate_g": 190.7
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 75.6,
+      "total_calories_kcal": 110.7,
+      "protein_g": 11.3,
+      "fat_g": 7.6,
+      "carbohydrate_g": 10.9
+    },
+    "val_mse": 6793.821212843186,
+    "val_mae": 43.21573046750455
+  },
+  {
+    "epoch": 5,
+    "loss": 0.631690503084527,
+    "cls": 0.4383955871426621,
+    "w": 0.18183813068196752,
+    "t": 0.10237585261808287,
+    "val_f1": 0.2525796321220278,
+    "val_p": 0.20999627004848936,
+    "val_r": 0.3168261114237479,
+    "val_avg_pred": 6.475845410628019,
+    "val_max_prob": 0.9638965129852295,
+    "val_w_mae_g": 31.114346153761606,
+    "val_w_mae_g_hit": 31.926221830595026,
+    "val_per_field": {
+      "total_weight_g": 10709.9,
+      "total_calories_kcal": 21558.9,
+      "protein_g": 223.1,
+      "fat_g": 100.9,
+      "carbohydrate_g": 189.9
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 74.1,
+      "total_calories_kcal": 112.6,
+      "protein_g": 11.2,
+      "fat_g": 7.4,
+      "carbohydrate_g": 11.0
+    },
+    "val_mse": 6556.548688638592,
+    "val_mae": 43.25325532679609
+  },
+  {
+    "epoch": 6,
+    "loss": 0.5973053340273499,
+    "cls": 0.41639922751739966,
+    "w": 0.16173472286698348,
+    "t": 0.10003875286164601,
+    "val_f1": 0.26860841423948223,
+    "val_p": 0.22793252255786584,
+    "val_r": 0.3269555430500844,
+    "val_avg_pred": 6.157004830917875,
+    "val_max_prob": 0.9790971875190735,
+    "val_w_mae_g": 28.418863016363606,
+    "val_w_mae_g_hit": 29.19487333051514,
+    "val_per_field": {
+      "total_weight_g": 10264.0,
+      "total_calories_kcal": 21091.9,
+      "protein_g": 219.4,
+      "fat_g": 99.3,
+      "carbohydrate_g": 164.1
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 72.8,
+      "total_calories_kcal": 108.2,
+      "protein_g": 11.1,
+      "fat_g": 7.4,
+      "carbohydrate_g": 9.4
+    },
+    "val_mse": 6367.727632962138,
+    "val_mae": 41.78046497723005
+  },
+  {
+    "epoch": 7,
+    "loss": 0.5689685752597805,
+    "cls": 0.39826060733395424,
+    "w": 0.14772927381219367,
+    "t": 0.09684333478007386,
+    "val_f1": 0.26460807600950115,
+    "val_p": 0.22893547061241265,
+    "val_r": 0.3134496342149691,
+    "val_avg_pred": 5.8768115942028984,
+    "val_max_prob": 0.9882932305335999,
+    "val_w_mae_g": 28.352818099984173,
+    "val_w_mae_g_hit": 29.6785023002693,
+    "val_per_field": {
+      "total_weight_g": 10463.8,
+      "total_calories_kcal": 21354.3,
+      "protein_g": 216.5,
+      "fat_g": 104.3,
+      "carbohydrate_g": 161.5
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 73.1,
+      "total_calories_kcal": 107.8,
+      "protein_g": 11.2,
+      "fat_g": 7.4,
+      "carbohydrate_g": 9.4
+    },
+    "val_mse": 6460.064870779682,
+    "val_mae": 41.77332038022779
+  },
+  {
+    "epoch": 8,
+    "loss": 0.5462383577413698,
+    "cls": 0.38249146612002566,
+    "w": 0.13845340768632164,
+    "t": 0.0945201895245127,
+    "val_f1": 0.282603550295858,
+    "val_p": 0.24387254901960784,
+    "val_r": 0.33595948227349465,
+    "val_avg_pred": 5.913043478260869,
+    "val_max_prob": 0.9905744194984436,
+    "val_w_mae_g": 28.584882900429093,
+    "val_w_mae_g_hit": 30.355458628592178,
+    "val_per_field": {
+      "total_weight_g": 9920.8,
+      "total_calories_kcal": 20840.9,
+      "protein_g": 213.6,
+      "fat_g": 98.7,
+      "carbohydrate_g": 159.5
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 71.2,
+      "total_calories_kcal": 106.4,
+      "protein_g": 10.8,
+      "fat_g": 7.2,
+      "carbohydrate_g": 9.3
+    },
+    "val_mse": 6246.710468684433,
+    "val_mae": 40.99317890269897
+  },
+  {
+    "epoch": 9,
+    "loss": 0.5241134687812029,
+    "cls": 0.3678640326289054,
+    "w": 0.1270168888230447,
+    "t": 0.09274099221002148,
+    "val_f1": 0.27687983134223476,
+    "val_p": 0.23715890850722313,
+    "val_r": 0.33258300506471583,
+    "val_avg_pred": 6.019323671497585,
+    "val_max_prob": 0.9900193214416504,
+    "val_w_mae_g": 28.923821392928744,
+    "val_w_mae_g_hit": 29.985991347259677,
+    "val_per_field": {
+      "total_weight_g": 9690.9,
+      "total_calories_kcal": 20958.6,
+      "protein_g": 210.6,
+      "fat_g": 101.4,
+      "carbohydrate_g": 169.6
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 70.6,
+      "total_calories_kcal": 106.5,
+      "protein_g": 10.8,
+      "fat_g": 7.2,
+      "carbohydrate_g": 10.1
+    },
+    "val_mse": 6226.234424592581,
+    "val_mae": 41.05948202036012
+  },
+  {
+    "epoch": 10,
+    "loss": 0.5065095942687335,
+    "cls": 0.35475645848479,
+    "w": 0.121042687124019,
+    "t": 0.09123179405111854,
+    "val_f1": 0.28065456175745346,
+    "val_p": 0.23323397913561847,
+    "val_r": 0.3522791221159257,
+    "val_avg_pred": 6.483091787439614,
+    "val_max_prob": 0.9934051632881165,
+    "val_w_mae_g": 29.140605902899903,
+    "val_w_mae_g_hit": 29.52950182052466,
+    "val_per_field": {
+      "total_weight_g": 9646.5,
+      "total_calories_kcal": 21359.0,
+      "protein_g": 209.7,
+      "fat_g": 105.8,
+      "carbohydrate_g": 162.6
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 70.1,
+      "total_calories_kcal": 107.3,
+      "protein_g": 10.6,
+      "fat_g": 7.3,
+      "carbohydrate_g": 9.8
+    },
+    "val_mse": 6296.715507857516,
+    "val_mae": 41.01851033419332
+  },
+  {
+    "epoch": 11,
+    "loss": 0.49276018412935113,
+    "cls": 0.3434539088028124,
+    "w": 0.11618451566345371,
+    "t": 0.09121401591419256,
+    "val_f1": 0.2832369942196532,
+    "val_p": 0.24757894736842107,
+    "val_r": 0.3308947664603264,
+    "val_avg_pred": 5.736714975845411,
+    "val_max_prob": 0.9960046410560608,
+    "val_w_mae_g": 29.19197998733821,
+    "val_w_mae_g_hit": 31.524996802920388,
+    "val_per_field": {
+      "total_weight_g": 9270.2,
+      "total_calories_kcal": 20208.4,
+      "protein_g": 211.7,
+      "fat_g": 98.7,
+      "carbohydrate_g": 162.1
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 69.3,
+      "total_calories_kcal": 104.3,
+      "protein_g": 10.6,
+      "fat_g": 7.1,
+      "carbohydrate_g": 9.8
+    },
+    "val_mse": 5990.220931149158,
+    "val_mae": 40.20063577275561
+  },
+  {
+    "epoch": 12,
+    "loss": 0.4782374730163196,
+    "cls": 0.33445018626768636,
+    "w": 0.10952727948502662,
+    "t": 0.08902364722520775,
+    "val_f1": 0.2841312056737589,
+    "val_p": 0.2343692870201097,
+    "val_r": 0.36072031513787284,
+    "val_avg_pred": 6.606280193236715,
+    "val_max_prob": 0.9963262677192688,
+    "val_w_mae_g": 28.415135647114166,
+    "val_w_mae_g_hit": 30.867755288824835,
+    "val_per_field": {
+      "total_weight_g": 9539.0,
+      "total_calories_kcal": 21319.2,
+      "protein_g": 205.8,
+      "fat_g": 103.3,
+      "carbohydrate_g": 153.3
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 69.5,
+      "total_calories_kcal": 106.4,
+      "protein_g": 10.5,
+      "fat_g": 7.2,
+      "carbohydrate_g": 9.1
+    },
+    "val_mse": 6264.127847380571,
+    "val_mae": 40.5477289799564
+  },
+  {
+    "epoch": 13,
+    "loss": 0.46709973405221267,
+    "cls": 0.3263422701734065,
+    "w": 0.10501642869044513,
+    "t": 0.08824924850586238,
+    "val_f1": 0.28363966417063763,
+    "val_p": 0.2376425855513308,
+    "val_r": 0.3517163759144626,
+    "val_avg_pred": 6.352657004830918,
+    "val_max_prob": 0.9969642758369446,
+    "val_w_mae_g": 28.691816356789886,
+    "val_w_mae_g_hit": 30.5797890625,
+    "val_per_field": {
+      "total_weight_g": 9391.3,
+      "total_calories_kcal": 20033.9,
+      "protein_g": 205.8,
+      "fat_g": 99.9,
+      "carbohydrate_g": 153.3
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 68.8,
+      "total_calories_kcal": 103.3,
+      "protein_g": 10.4,
+      "fat_g": 7.1,
+      "carbohydrate_g": 9.2
+    },
+    "val_mse": 5976.851047203179,
+    "val_mae": 39.77474241798005
+  },
+  {
+    "epoch": 14,
+    "loss": 0.4553596865325223,
+    "cls": 0.3183567462516096,
+    "w": 0.10013925346925893,
+    "t": 0.08693331174099925,
+    "val_f1": 0.283684794672586,
+    "val_p": 0.23423753665689148,
+    "val_r": 0.35959482273494653,
+    "val_avg_pred": 6.5893719806763285,
+    "val_max_prob": 0.9972537159919739,
+    "val_w_mae_g": 28.149686642691332,
+    "val_w_mae_g_hit": 30.702870734607295,
+    "val_per_field": {
+      "total_weight_g": 9135.5,
+      "total_calories_kcal": 19688.7,
+      "protein_g": 202.8,
+      "fat_g": 97.6,
+      "carbohydrate_g": 156.9
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 68.1,
+      "total_calories_kcal": 102.4,
+      "protein_g": 10.5,
+      "fat_g": 7.0,
+      "carbohydrate_g": 9.5
+    },
+    "val_mse": 5856.292100606215,
+    "val_mae": 39.51682249736649
+  },
+  {
+    "epoch": 15,
+    "loss": 0.44557517499266985,
+    "cls": 0.31109568596498083,
+    "w": 0.0962294565626859,
+    "t": 0.08636476141077978,
+    "val_f1": 0.28782452999104746,
+    "val_p": 0.23894463024897808,
+    "val_r": 0.3618458075407991,
+    "val_avg_pred": 6.5,
+    "val_max_prob": 0.9984331727027893,
+    "val_w_mae_g": 28.86454344466622,
+    "val_w_mae_g_hit": 29.447441990972493,
+    "val_per_field": {
+      "total_weight_g": 8912.4,
+      "total_calories_kcal": 19895.4,
+      "protein_g": 199.5,
+      "fat_g": 99.5,
+      "carbohydrate_g": 157.9
+    },
+    "val_mae_per_field": {
+      "total_weight_g": 68.0,
+      "total_calories_kcal": 102.6,
+      "protein_g": 10.5,
+      "fat_g": 7.1,
+      "carbohydrate_g": 9.6
+    },
+    "val_mse": 5852.950137117752,
+    "val_mae": 39.56157415547414
+  }
+]

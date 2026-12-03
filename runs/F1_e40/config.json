@@ -1,0 +1,13 @@
+{
+  "tag": "F1_e40",
+  "unfreeze": "l4",
+  "pw_clamp": 20.0,
+  "epochs": 40,
+  "batch": 32,
+  "lr_head": 0.0003,
+  "seed": 0,
+  "commit": "593f2ed",
+  "thr": 0.6,
+  "lr_bb": 3e-05,
+  "patience": 8
+}

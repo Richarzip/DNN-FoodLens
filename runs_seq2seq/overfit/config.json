@@ -1,0 +1,13 @@
+{
+  "epochs": 40,
+  "batch": 4,
+  "lr": 0.001,
+  "patience": 40,
+  "workers": 0,
+  "limit": 4,
+  "tag": "overfit",
+  "dump": "",
+  "seed": 0,
+  "max_len": 384,
+  "vocab": 35
+}

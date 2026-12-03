@@ -1,0 +1,13 @@
+{
+  "epochs": 1,
+  "batch": 8,
+  "lr": 0.0003,
+  "patience": 1,
+  "workers": 0,
+  "limit": 32,
+  "tag": "smoke",
+  "dump": "",
+  "seed": 0,
+  "max_len": 384,
+  "vocab": 107
+}

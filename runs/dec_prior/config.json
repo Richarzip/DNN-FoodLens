@@ -1,0 +1,15 @@
+{
+  "tag": "dec_prior",
+  "unfreeze": "l4",
+  "pw_clamp": 20.0,
+  "epochs": 20,
+  "batch": 32,
+  "lr_head": 0.0003,
+  "seed": 0,
+  "commit": "593f2ed",
+  "thr": 0.6,
+  "lr_bb": 3e-05,
+  "patience": 8,
+  "weight_mode": "prior",
+  "detach_weight": false
+}

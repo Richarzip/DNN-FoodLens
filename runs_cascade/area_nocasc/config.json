@@ -1,0 +1,17 @@
+{
+  "tag": "area_nocasc",
+  "model": "resnet18 + heatmap(peak,area) + cascade totals",
+  "unfreeze": "l4",
+  "cascade": false,
+  "atwater": 0.0,
+  "epochs": 15,
+  "batch": 32,
+  "lr": 0.0003,
+  "lr_backbone": 3e-05,
+  "lambda_w": 0.5,
+  "lambda_t": 1.0,
+  "seed": 0,
+  "num_classes": 156,
+  "trainable_params": 8686709,
+  "limit": 0
+}

@@ -1,0 +1,12 @@
+{
+  "tag": "cls_heatmap",
+  "model": "resnet18_frozen + conv1x1 heatmap + spatial max",
+  "epochs": 30,
+  "batch": 32,
+  "lr": 0.0003,
+  "seed": 0,
+  "num_classes": 156,
+  "trainable_params": 80028,
+  "vocab_source": "runs\\F1_e40\\vocab.json",
+  "pos_weight_clamp": "1..20"
+}

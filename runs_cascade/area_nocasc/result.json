@@ -1,0 +1,68 @@
+{
+  "tag": "area_nocasc",
+  "best_epoch": 15,
+  "thr": 0.6600000000000004,
+  "val": {
+    "f1": 0.3309859154929577,
+    "w_mae_g": 30.83
+  },
+  "test@0.5": {
+    "f1": {
+      "tp": 889,
+      "fp": 1620,
+      "fn": 871,
+      "p": 0.3543244320446393,
+      "r": 0.5051136363636364,
+      "f1": 0.41649098149449526
+    },
+    "w_mae_g": 28.54,
+    "mse": {
+      "per_field": {
+        "total_weight_g": 4867.4,
+        "total_calories_kcal": 11324.4,
+        "protein_g": 127.0,
+        "fat_g": 74.8,
+        "carbohydrate_g": 99.1
+      },
+      "mae_per_field": {
+        "total_weight_g": 45.8,
+        "total_calories_kcal": 72.4,
+        "protein_g": 7.3,
+        "fat_g": 5.6,
+        "carbohydrate_g": 7.1
+      },
+      "mse": 3298.5224356555127,
+      "mae": 27.63883848608078
+    }
+  },
+  "test@thr": {
+    "f1": {
+      "tp": 751,
+      "fp": 1008,
+      "fn": 1009,
+      "p": 0.42694712905059695,
+      "r": 0.42670454545454545,
+      "f1": 0.42682580278488214
+    },
+    "w_mae_g": 28.54,
+    "w_mae_g_hit": 28.19,
+    "mse": {
+      "per_field": {
+        "total_weight_g": 4867.4,
+        "total_calories_kcal": 11324.4,
+        "protein_g": 127.0,
+        "fat_g": 74.8,
+        "carbohydrate_g": 99.1
+      },
+      "mae_per_field": {
+        "total_weight_g": 45.8,
+        "total_calories_kcal": 72.4,
+        "protein_g": 7.3,
+        "fat_g": 5.6,
+        "carbohydrate_g": 7.1
+      },
+      "mse": 3298.5224356555127,
+      "mae": 27.63883848608078
+    }
+  }
+}

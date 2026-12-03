@@ -1,0 +1,8 @@
+{
+  "BLEU-4": 0.04452374123078341,
+  "METEOR": 0.21117329916952107,
+  "ROUGE-L": 0.2535557533809275,
+  "tokenizer": "NFKC lowercase Unicode letters/digits; punctuation and underscore separate tokens; v1",
+  "note": "METEOR retains internal stem/synonym matching; ROUGE uses exact tokens",
+  "count": 4938
+}
