@@ -33,6 +33,10 @@ temp/
 _tmp/
 chkpt_tmp/
 
+# ---------- 离线依赖与模型缓存（体积大，可重新下载） ----------
+_libs/
+_hf/
+
 # ---------- 模型权重 ----------
 *.pt
 *.pth
@@ -62,6 +66,10 @@ preds*.json
 outputs/
 log_*.txt
 *.log
+
+# ---------- LoRA 训练存档 ----------
+# 只提交脚本与 adapter_config（1 KB × 14），权重已由 *.safetensors 覆盖。
+lora/ckpt/
 
 # ---------- NLTK 数据（METEOR 用，自行下载） ----------
 nltk_data/

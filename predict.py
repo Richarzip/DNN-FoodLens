@@ -21,22 +21,19 @@ def list_images(src):
 
 
 def build_predictor(a):
-    """按 provider 组装参数。新模型参数不同，就在这里加一个分支。"""
-    if a.provider == "multihead":
-        return PREDICTORS[a.provider](
-            ckpt=a.checkpoint, vocab=a.vocab,
-            thr=a.thr, device=a.device, clamp=not a.no_clamp)
-    raise ValueError(f"未知 provider: {a.provider}")
+    """所有 provider 共用同一组构造参数；参数不同的模型自己吸收。"""
+    return PREDICTORS[a.provider](ckpt=a.checkpoint, vocab=a.vocab, thr=a.thr,
+                                  device=a.device, clamp=not a.no_clamp)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", default="multihead", choices=list(PREDICTORS))
-    ap.add_argument("--checkpoint", default="runs/F1_e40/best.pt")
+    ap.add_argument("--provider", default="cascade", choices=list(PREDICTORS))
+    ap.add_argument("--checkpoint", default="runs_cascade/area_l4/best.pt")
     ap.add_argument("--vocab", default="runs/F1_e40/vocab.json")
     ap.add_argument("--images", default="data/images/test", help="图片目录或单张图片")
     ap.add_argument("--out", default="preds.json")
-    ap.add_argument("--thr", type=float, default=0.6)
+    ap.add_argument("--thr", type=float, default=0.64)
     ap.add_argument("--limit", type=int, default=0, help="0 表示全跑")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--no-clamp", action="store_true", help="总量不做 0 截断")

@@ -11,6 +11,19 @@ from PIL import Image
 def tokens(s):
     return re.findall(r"\w+|[^\w\s]", s.lower())
 
+def detok(ts):
+    """把词表切出来的 token 拼回自然句子：标点前不留空格。
+
+    只用于最终文本呈现（demo / 输出 JSON）。指标分词 metric_tokens 已丢弃标点，
+    所以这里做不做 detok 对 BLEU/METEOR/ROUGE 没有任何影响。
+    """
+    s = ' '.join(ts)
+    s = re.sub(r"\s+([,.;:!?%)\]])", r"\1", s)
+    s = re.sub(r"([(\[])\s+", r"\1", s)
+    s = re.sub(r"\s+(')", r"\1", s)
+    s = re.sub(r"\s+'", "'", s)
+    return s.strip()
+
 def read(path):
     rows = json.loads(Path(path).read_text(encoding='utf-8'))
     assert isinstance(rows, list) and rows, 'Expected nonempty JSON list'
@@ -19,6 +32,23 @@ def read(path):
         assert all(isinstance(s,str) and s.strip() for s in r['captions'])
     assert len({r['image'] for r in rows}) == len(rows), 'Duplicate image'
     return rows
+
+def val_bleu(model, rows, root, vocab, device, limit=500):
+    """在验证集上用贪心解码算 corpus BLEU-4，作为选模依据。"""
+    from nltk.translate.bleu_score import corpus_bleu
+    from .metrics import metric_tokens
+    inv = {i: s for s, i in vocab.items()}
+    rows = rows[:limit] if limit else rows
+    refs, hyps = [], []
+    model.eval()
+    for r in rows:
+        with Image.open(Path(root) / r['image']) as im:
+            x = TRANSFORM(im.convert('RGB')).unsqueeze(0).to(device)
+        ids = model.generate(x, 1)[0].tolist()[1:]
+        ids = ids[:ids.index(2)] if 2 in ids else ids
+        hyps.append(metric_tokens(' '.join(inv[i] for i in ids)))  # 指标在 token 上算，不 detok
+        refs.append([metric_tokens(c) for c in r['captions']])
+    return float(corpus_bleu(refs, hyps))
 
 TRANSFORM = transforms.Compose([transforms.Resize((224,224)), transforms.ToTensor(),
     transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
@@ -39,7 +69,7 @@ def collate(batch):
     return torch.stack(x), nn.utils.rnn.pad_sequence(y,batch_first=True,padding_value=0)
 
 class Captioner(nn.Module):
-    def __init__(self, size, kind, pretrained=False, dim=256):
+    def __init__(self, size, kind, pretrained=False, dim=256, tie=False):
         super().__init__(); self.kind=kind
         net=models.resnet18(weights=models.ResNet18_Weights.DEFAULT if pretrained else None)
         self.cnn=nn.Sequential(*list(net.children())[:-2])
@@ -52,6 +82,13 @@ class Captioner(nn.Module):
             self.encoder=nn.TransformerEncoder(nn.TransformerEncoderLayer(dim,8,1024,.1,batch_first=True),2)
             self.decoder=nn.TransformerDecoder(nn.TransformerDecoderLayer(dim,8,1024,.1,batch_first=True),2)
         self.out=nn.Linear(dim,size)
+        if tie: self.tie_weights()
+
+    def tie_weights(self):
+        """输出层与词嵌入共享权重（两者都是 [V, dim]）。"""
+        self.out.weight = self.emb.weight
+        return self
+    # 解冻
     def configure_finetuning(self, blocks=0):
         if blocks not in (0,1,2): raise ValueError('blocks must be 0, 1, or 2')
         for parameter in self.cnn.parameters(): parameter.requires_grad=False
@@ -65,6 +102,7 @@ class Captioner(nn.Module):
             f=self.cnn(x).flatten(2).transpose(1,2)
         f=self.proj(f)
         return f.mean(1).unsqueeze(0) if self.kind=='gru' else self.encoder(f+self.visual_pos)
+        
     def decode(self,m,y):
         z=self.emb(y)
         if self.kind=='gru': z,_=self.gru(z,m)
@@ -95,28 +133,11 @@ class Captioner(nn.Module):
     @torch.no_grad()
     def generate(self,x,beam_size=1,length_penalty=0.6):
         if beam_size<1 or length_penalty<0: raise ValueError('Invalid beam settings')
+        self.eval()
         if beam_size>1:
-            self.eval(); results=[]
-            for image in x:
-                memory=self.encode(image[None]); beams=[([1],0.)]
-                def rank(item):
-                    ids,score=item
-                    return score/(((5+len(ids)-1)/6)**length_penalty)
-                for _ in range(63):
-                    candidates=[]
-                    for ids,score in beams:
-                        if ids[-1]==2:
-                            candidates.append((ids,score)); continue
-                        logits=self.decode(memory,torch.tensor([ids],device=x.device))[:,-1].clone()
-                        logits[:,[0,1,3]]=-float('inf')
-                        values,indices=logits.log_softmax(-1).topk(min(beam_size,logits.size(-1)-3))
-                        candidates.extend((ids+[int(i)],score+float(v)) for v,i in zip(values[0],indices[0]))
-                    beams=sorted(candidates,key=rank,reverse=True)[:beam_size]
-                    if all(ids[-1]==2 for ids,_ in beams): break
-                results.append(torch.tensor(max(beams,key=rank)[0],device=x.device))
-            return nn.utils.rnn.pad_sequence(results,batch_first=True,padding_value=2)
+            return self._beam(x,beam_size,length_penalty)
 
-        self.eval(); m=self.encode(x); y=torch.ones((x.size(0),1),dtype=torch.long,device=x.device)
+        m=self.encode(x); y=torch.ones((x.size(0),1),dtype=torch.long,device=x.device)
         done=torch.zeros(x.size(0),dtype=torch.bool,device=x.device)
         for _ in range(63):
             logits=self.decode(m,y)[:,-1]; logits[:,[0,1,3]]=-float('inf')
@@ -125,16 +146,78 @@ class Captioner(nn.Module):
             if done.all(): break
         return y
 
+    @torch.no_grad()
+    def _beam(self,x,beam_size,length_penalty):
+        """批量 beam search：B 张图 × K 条 beam 一次前向，比逐图循环快很多。"""
+        b=x.size(0); k=min(beam_size,self.out.out_features-3)
+        m=self.encode(x).repeat_interleave(k,0)
+        y=torch.full((b*k,1),1,dtype=torch.long,device=x.device)
+        scores=torch.full((b*k,),-1e9,device=x.device); scores[::k]=0.
+        done=torch.zeros(b*k,dtype=torch.bool,device=x.device)
+        lens=torch.zeros(b*k,dtype=torch.long,device=x.device)   # 每条 beam 首次吐出 EOS 时的长度
+        rows=torch.arange(b,device=x.device)[:,None]*k
+        t=0
+        for t in range(63):
+            logits=self.decode(m,y)[:,-1].clone(); logits[:,[0,1,3]]=-float('inf')
+            logp=logits.log_softmax(-1)
+            if done.any():                      # 已结束的 beam 只能继续输出 EOS
+                logp[done]=-float('inf'); logp[done,2]=0.
+            values,indices=(scores[:,None]+logp).view(b,k*self.out.out_features).topk(k,-1)
+            pick=(rows+indices//self.out.out_features).reshape(-1)
+            y=torch.cat([y[pick],(indices%self.out.out_features).reshape(-1,1)],1)
+            scores=values.reshape(-1); done=y[:,-1].eq(2)
+            lens[(lens==0)&done]=t+1
+            if done.all(): break
+        lens=torch.where(lens==0,torch.full_like(lens,t+1),lens)
+        rank=scores/(((5+lens.float()-1)/6)**length_penalty)      # GNMT 长度惩罚，按各自长度
+        best=rank.view(b,k).argmax(-1)
+        seqs=[y[i*k+best[i],1:].tolist() for i in range(b)]
+        return nn.utils.rnn.pad_sequence([torch.tensor(s,device=x.device) for s in seqs],
+                                         batch_first=True,padding_value=2)
+
+ # parse_args
+ #  │
+ #  ├─ 校验 epochs/batch_size > 0
+ #  ├─ 校验 mode 对应参数齐全
+ #  ├─ 建目录、设种子、选 device
+ #  │
+ #  ├─ mode == 'train'
+ #  │    ├─ read(train/val) + 防泄漏断言
+ #  │    ├─ 建词表（特殊符 + 频次≥2）
+ #  │    ├─ 可选热启动（校验路径不同、kind 一致、沿用 vocab）
+ #  │    ├─ 建 Captioner + load + configure_finetuning
+ #  │    ├─ AdamW 双参数组（decoder/visual 不同 lr）
+ #  │    ├─ 存 config.json
+ #  │    ├─ 建两个 DataLoader（train shuffle）
+ #  │    ├─ 热启动时先算 val loss 设为 best
+ #  │    └─ epoch 循环:
+ #  │         ├─ phase 0 train: forward → CE(sum) → /n → backward → clip → step
+ #  │         ├─ phase 1 val:   forward → CE(sum)
+ #  │         ├─ 记录 history，打印
+ #  │         ├─ val loss 创新低 → save checkpoint
+ #  │         └─ history 每轮落盘
+ #  │
+ #  └─ mode in {'predict','evaluate'}
+ #       ├─ load checkpoint (weights_only=True) + 重建 model.eval()
+ #       ├─ 逐图: open → transform → generate → 去 BOS → 截到 EOS → 拼句
+ #       ├─ 写 predictions.json (ensure_ascii=False)
+ #       └─ evaluate 模式: metrics → 写 .metrics.json + 打印
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument('mode',choices=['train','predict','evaluate'])
     p.add_argument('--train'); p.add_argument('--val'); p.add_argument('--data'); p.add_argument('--root',default='images')
     p.add_argument('--model',choices=['gru','transformer'],default='gru'); p.add_argument('--checkpoint',default='model.pt')
     p.add_argument('--output',default='predictions.json'); p.add_argument('--epochs',type=int,default=20)
     p.add_argument('--batch-size',type=int,default=32); p.add_argument('--seed',type=int,default=42)
-    p.add_argument('--beam-size',type=int,default=1); p.add_argument('--length-penalty',type=float,default=.6)
+    p.add_argument('--beam-size',type=int,default=3); p.add_argument('--length-penalty',type=float,default=1.0)
     p.add_argument('--init-checkpoint'); p.add_argument('--unfreeze-blocks',type=int,choices=[0,1,2],default=0)
     p.add_argument('--encoder-lr',type=float,default=1e-5); p.add_argument('--decoder-lr',type=float,default=1e-4)
+    p.add_argument('--select-metric',choices=['bleu','loss'],default='bleu')
+    p.add_argument('--val-bleu-limit',type=int,default=500,help='算 val BLEU 最多用多少张图，0 表示全部')
+    p.add_argument('--label-smoothing',type=float,default=0.1)
+    p.add_argument('--no-tie-weights',action='store_true',help='默认共享输出层与词嵌入权重')
     p.add_argument('--no-pretrained',action='store_true'); a=p.parse_args()
+    
     if a.epochs<1 or a.batch_size<1: p.error('epochs and batch-size must be positive')
     if a.mode=='train' and (not a.train or not a.val): p.error('train requires --train and --val')
     if a.mode!='train' and not a.data: p.error('prediction/evaluation requires --data')
@@ -154,13 +237,17 @@ def main():
             vocab=initial['vocab']
         model=Captioner(len(vocab),a.model,not a.no_pretrained and initial is None).to(device)
         if initial: model.load_state_dict(initial['state'])
+        if not a.no_tie_weights: model.tie_weights()
         model.configure_finetuning(a.unfreeze_blocks)
         visual=[p for p in model.cnn.parameters() if p.requires_grad]
         decoder=[p for name,p in model.named_parameters() if not name.startswith('cnn.') and p.requires_grad]
         opt=torch.optim.AdamW([{'params':decoder,'lr':a.decoder_lr},{'params':visual,'lr':a.encoder_lr}])
         Path(a.checkpoint+'.config.json').write_text(json.dumps(vars(a),indent=2))
         loaders=[DataLoader(Data(r,a.root,vocab),batch_size=a.batch_size,shuffle=i==0,collate_fn=collate) for i,r in enumerate([tr,va])]
-        best=float('inf'); history=[]
+        best=float('inf'); best_bleu=-1.; history=[]
+        def snapshot():
+            return {'state':model.state_dict(),'vocab':vocab,'kind':a.model,
+                    'seed':a.seed,'tied':not a.no_tie_weights}
         if initial:
             model.eval(); total=count=0
             with torch.no_grad():
@@ -169,8 +256,10 @@ def main():
                     total+=nn.functional.cross_entropy(model(x,y[:,:-1]).reshape(-1,len(vocab)),target.reshape(-1),ignore_index=0,reduction='sum').item()
                     count+=target.ne(0).sum().item()
             best=total/count
-            torch.save({'state':model.state_dict(),'vocab':vocab,'kind':a.model,'seed':a.seed},a.checkpoint)
-            print({'initial_val_loss':best},flush=True)
+            if a.select_metric=='bleu':
+                best_bleu=val_bleu(model,va,a.root,vocab,device,a.val_bleu_limit)
+            torch.save(snapshot(),a.checkpoint)
+            print({'initial_val_loss':best,'initial_val_bleu4':best_bleu},flush=True)
         for epoch in range(a.epochs):
             losses=[]
             for phase,loader in enumerate(loaders):
@@ -179,25 +268,34 @@ def main():
                     x,y=x.to(device),y.to(device)
                     with torch.set_grad_enabled(phase==0):
                         logits=model(x,y[:,:-1]); target=y[:,1:]
-                        loss=nn.functional.cross_entropy(logits.reshape(-1,len(vocab)),target.reshape(-1),ignore_index=0,reduction='sum')
+                        loss=nn.functional.cross_entropy(logits.reshape(-1,len(vocab)),target.reshape(-1),
+                                                         ignore_index=0,reduction='sum',
+                                                         label_smoothing=a.label_smoothing if phase==0 else 0.)
                         n=target.ne(0).sum().item()
                         if phase==0:
                             opt.zero_grad(); (loss/n).backward(); nn.utils.clip_grad_norm_(model.parameters(),1); opt.step()
                     total+=loss.item(); count+=n
                 losses.append(total/count)
-            history.append({'epoch':epoch+1,'train_loss':losses[0],'val_loss':losses[1]}); print(history[-1])
-            if losses[1]<best:
-                best=losses[1]; torch.save({'state':model.state_dict(),'vocab':vocab,'kind':a.model,'seed':a.seed},a.checkpoint)
+            record={'epoch':epoch+1,'train_loss':losses[0],'val_loss':losses[1]}
+            if a.select_metric=='bleu':
+                score=val_bleu(model,va,a.root,vocab,device,a.val_bleu_limit)
+                record['val_bleu4']=score; better=score>best_bleu; best_bleu=max(best_bleu,score)
+            else:
+                better=losses[1]<best; best=min(best,losses[1])
+            history.append(record); print(record)
+            if better: torch.save(snapshot(),a.checkpoint)
             Path(a.checkpoint+'.history.json').write_text(json.dumps(history,indent=2))
     else:
         # Load only checkpoints produced by this project or other trusted sources.
         ck=torch.load(a.checkpoint,map_location=device,weights_only=True); vocab=ck['vocab']; inv={i:s for s,i in vocab.items()}
-        model=Captioner(len(vocab),ck['kind']).to(device); model.load_state_dict(ck['state']); model.eval()
+        model=Captioner(len(vocab),ck['kind']).to(device); model.load_state_dict(ck['state'])
+        if ck.get('tied'): model.tie_weights()
+        model.eval()
         rows=read(a.data); predictions=[]
         for r in rows:
             with Image.open(Path(a.root)/r['image']) as im: x=TRANSFORM(im.convert('RGB')).unsqueeze(0).to(device)
             ids=model.generate(x,a.beam_size,a.length_penalty)[0].tolist()[1:]; ids=ids[:ids.index(2)] if 2 in ids else ids
-            predictions.append({'image':r['image'],'caption':' '.join(inv[i] for i in ids),'references':r['captions']})
+            predictions.append({'image':r['image'],'caption':detok([inv[i] for i in ids]),'references':r['captions']})
         Path(a.output).write_text(json.dumps(predictions,ensure_ascii=False,indent=2),encoding='utf-8')
         if a.mode=='evaluate':
             from .metrics import evaluate

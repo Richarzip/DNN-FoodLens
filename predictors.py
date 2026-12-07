@@ -73,5 +73,50 @@ class MultiHeadPredictor(BasePredictor):
         return to_record(items, totals, clamp=self.clamp)
 
 
+class CascadePredictor(BasePredictor):
+    """当前主模型：热图读出（peak/area）+ 级联总量头。"""
+
+    name = "cascade"
+
+    def __init__(self, ckpt, vocab, thr=0.64, device="cpu", clamp=True):
+        from train_cascade import CascadeNet
+
+        state = torch.load(ckpt, map_location=device, weights_only=True)
+        self.vocab = json.loads(Path(vocab).read_text(encoding="utf-8"))
+        self.id_to_name = {int(k): v for k, v in self.vocab["id_to_name"].items()}
+
+        self.model = CascadeNet(self.vocab["num_classes"], pretrained=False,
+                                cascade=state.get("cascade", True))
+        self.model.load_state_dict(state["state"])
+        self.model.to(device).eval()
+
+        stats = state["stats"]
+        self.mean = torch.tensor(stats["mean"], dtype=torch.float32)
+        self.std = torch.tensor(stats["std"], dtype=torch.float32)
+        self.device = device
+        self.thr = thr
+        self.clamp = clamp
+        self.tf = eval_transform()
+
+    def _decode(self, x):
+        with torch.no_grad():
+            out = self.model(x)
+        probs = torch.sigmoid(out["logits"])[0]
+        ids = (probs > self.thr).nonzero().flatten().tolist()
+        if not ids:
+            ids = [int(probs.argmax().item())]
+        grams = torch.expm1(out["w"][0, ids]).tolist()
+        items = [(self.id_to_name[i], round(g, 1)) for i, g in zip(ids, grams) if g > 0]
+        items.sort(key=lambda t: -t[1])
+        totals = (out["totals"][0].cpu() * self.std + self.mean).tolist()
+        return items, totals
+
+    def predict(self, image_path):
+        img = Image.open(image_path).convert("RGB")
+        x = self.tf(img).unsqueeze(0).to(self.device)
+        items, totals = self._decode(x)
+        return to_record(items, totals, clamp=self.clamp)
+
+
 # 注册表：新模型写好后在这里加一行
-PREDICTORS = {"multihead": MultiHeadPredictor}
+PREDICTORS = {"multihead": MultiHeadPredictor, "cascade": CascadePredictor}
