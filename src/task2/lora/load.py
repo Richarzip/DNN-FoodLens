@@ -1,4 +1,4 @@
-"""加载 Qwen3-VL-2B，确认显存与模块结构。"""
+﻿"""加载 Qwen3-VL-2B，确认显存与模块结构。"""
 import os
 os.environ.setdefault("USE_HUB_KERNELS", "NO")   # 关掉 hub 内核，走纯 PyTorch 实现
 import time

@@ -21,10 +21,10 @@ Thumbs.db
 desktop.ini
 
 # ---------- 数据（体积大、可重新获取，绝不入库） ----------
-# 任务二：nutrition5k-student-v1（annotations + images，1.2 GB）
-data/
-# 任务一：Food-500 Cap 导出图与 json（567 MB）
-food500cap/
+# 统一数据根 data/：data/n5k（任务二）、data/food500cap（任务一导出）
+# 只放行说明文件，让目录结构本身可被仓库描述。
+data/*
+!data/README.md
 # 任务一：HF datasets 的 arrow 缓存（2.9 GB）
 advancedcv___food500_cap/
 .cache/
@@ -69,14 +69,15 @@ log_*.txt
 
 # ---------- LoRA 训练存档 ----------
 # 只提交脚本与 adapter_config（1 KB × 14），权重已由 *.safetensors 覆盖。
-lora/ckpt/
+src/task2/lora/ckpt/
 
 # ---------- NLTK 数据（METEOR 用，自行下载） ----------
 nltk_data/
 
-# ---------- 队友代码副本 ----------
-# FoodLens_part1 已入库；任务一目录是它的逐字节拷贝，不再重复提交。
-FoodLens任务一/
+# ---------- 历史归档 ----------
+# 旧版本代码、一次性脚本、旧报告备份，只留在本地。
+legacy/
+artifacts/
 
 # ---------- ARCTIC（Flickr8k 教学 notebook） ----------
 ARCTIC/data/

@@ -24,8 +24,8 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "FoodLens改进版" / "FoodLens"))  # 队友的包
+ROOT = next(p for p in [Path(__file__).resolve().parent, *Path(__file__).resolve().parents] if (p / "src" / "task1").is_dir())
+sys.path.insert(0, str(ROOT / "src" / "task1"))  # 任务一的包（改进版）
 
 from foodlens.core import Captioner, tokens            # noqa: E402
 from foodlens.metrics import evaluate as text_eval     # noqa: E402

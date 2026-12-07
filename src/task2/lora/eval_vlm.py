@@ -1,4 +1,4 @@
-"""VLM 评测（零样本 / LoRA 共用同一份代码，只换权重）。
+﻿"""VLM 评测（零样本 / LoRA 共用同一份代码，只换权重）。
 
     python lora\eval_vlm.py --adapter none            --out temp\b0.json
     python lora\eval_vlm.py --adapter lora\ckpt\best  --out temp\b1.json
@@ -138,3 +138,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -1,4 +1,4 @@
-import os
+﻿import os
 os.environ.setdefault("USE_HUB_KERNELS", "NO")
 
 import json, time, math
@@ -10,8 +10,8 @@ from transformers import AutoProcessor, AutoModelForImageTextToText
 from peft import LoraConfig, get_peft_model
 
 MODEL = r"D:\FoodLens\_hf\hub\models--Qwen--Qwen3-VL-2B-Instruct\snapshots\89644892e4d85e24eaac8bacfd4f463576704203"
-DATA = Path(r"D:\FoodLens\data")
-OUT = Path(r"D:\FoodLens\lora\ckpt")
+DATA = Path(r"D:\FoodLens\data\n5k")
+OUT = Path(r"D:\FoodLens\src\task2\lora\ckpt")
 PROMPT = "列出这道菜里的每样食材及其克数，并给出总重量、总热量、蛋白质、脂肪、碳水。只输出 JSON。"
 
 EPOCHS, BATCH, ACCUM, LR = 2, 1, 8, 2e-4

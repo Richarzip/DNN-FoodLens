@@ -1,4 +1,4 @@
-import os
+﻿import os
 os.environ.setdefault("USE_HUB_KERNELS", "NO")
 
 import json
@@ -7,7 +7,7 @@ from PIL import Image
 from transformers import AutoProcessor
 
 MODEL = r"D:\FoodLens\_hf\hub\models--Qwen--Qwen3-VL-2B-Instruct\snapshots\89644892e4d85e24eaac8bacfd4f463576704203"
-DATA = Path(r"D:\FoodLens\data")
+DATA = Path(r"D:\FoodLens\data\n5k")
 PROMPT = "列出这道菜里的每样食材及其克数，并给出总重量、总热量、蛋白质、脂肪、碳水。只输出 JSON。"
 MAX_PIXELS = 224 * 224          # 控制图像 token 数，这里并没有起作用
 

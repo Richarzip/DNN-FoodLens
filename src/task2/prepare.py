@@ -9,7 +9,9 @@ from PIL import Image
 import math
 from torch.utils.data import Dataset, DataLoader
 
-DATA_ROOT = Path(r"D:\FoodLens\data")
+_HERE = Path(__file__).resolve().parent
+ROOT = next(p for p in [_HERE, *_HERE.parents] if (p / "data" / "n5k").is_dir())
+DATA_ROOT = ROOT / "data" / "n5k"
 TOTAL_KEYS = ("total_weight_g", "total_calories_kcal", "protein_g", "fat_g", "carbohydrate_g")
 '''
     ['schema_version', 'dish_id', 'image', 'split', 

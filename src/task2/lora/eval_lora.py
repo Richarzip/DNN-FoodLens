@@ -1,4 +1,4 @@
-"""LoRA 微调后评测：与零样本完全同口径（同 prompt、同解码参数、同 20 张图）。"""
+﻿"""LoRA 微调后评测：与零样本完全同口径（同 prompt、同解码参数、同 20 张图）。"""
 import json, os, re, time
 from pathlib import Path
 
@@ -11,7 +11,7 @@ import sys
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 
 BASE = r"D:\FoodLens\_hf\hub\models--Qwen--Qwen3-VL-2B-Instruct\snapshots\89644892e4d85e24eaac8bacfd4f463576704203"
-ADAPTER = r"D:\FoodLens\lora\ckpt\best"
+ADAPTER = r"D:\FoodLens\src\task2\lora\ckpt\best"
 ROOT = Path(r"D:\FoodLens")
 KEYS = ["total_weight_g", "total_calories_kcal", "protein_g", "fat_g", "carbohydrate_g"]
 

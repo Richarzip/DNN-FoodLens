@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from predictors import PREDICTORS
+from prepare import DATA_ROOT
 from schema import validate_record
 
 
@@ -31,7 +32,7 @@ def main():
     ap.add_argument("--provider", default="cascade", choices=list(PREDICTORS))
     ap.add_argument("--checkpoint", default="runs_cascade/area_l4/best.pt")
     ap.add_argument("--vocab", default="runs/F1_e40/vocab.json")
-    ap.add_argument("--images", default="data/images/test", help="图片目录或单张图片")
+    ap.add_argument("--images", default=str(DATA_ROOT / "images" / "test"), help="图片目录或单张图片")
     ap.add_argument("--out", default="preds.json")
     ap.add_argument("--thr", type=float, default=0.64)
     ap.add_argument("--limit", type=int, default=0, help="0 表示全跑")
