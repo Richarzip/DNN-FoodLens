@@ -22,7 +22,7 @@ NNDL 课程设计《图像描述生成》· 任务二：输入一张食物图，
 | MSE（5 字段均值） | **3053.6** | 中位数 16504.3 |
 | 重量 MAE | 29.5 g（命中口径）/ 33.2 g（系统口径） | 查类中位数 27.85 g |
 
-完整实验记录见 [EXPERIMENTS.md](EXPERIMENTS.md)，逐次运行汇总见 [experiments.csv](experiments.csv)。
+完整实验记录见 [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)，逐次运行汇总见 [docs/experiments.csv](docs/experiments.csv)，中期报告见 [docs/中期报告.docx](docs/中期报告.docx)。
 
 ## 方法
 
@@ -39,8 +39,9 @@ data/                 统一数据根（不入库） 见 data/README.md
   food500cap/         任务一：test 图 + test.json
 src/task1/            任务一（同事实现）：foodlens 包 + weights
 src/task2/            任务二（本人）：数据层、模型、推理、评测、LoRA
-legacy/               旧版本代码与一次性脚本（仅本地）
+docs/                 中期报告、实验记录与汇总表
 runs*/                实验产物（只提交 json 记录）
+legacy/               旧版本代码与一次性脚本（仅本地）
 ```
 
 ## 快速开始
