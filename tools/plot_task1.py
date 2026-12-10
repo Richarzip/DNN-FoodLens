@@ -31,11 +31,16 @@ RUNS = [
     dict(name="ViT-B/16+Transformer", protocol="frozen",
          history=ROOT / "src/task1/weights/vit_transformer.pt.history.json",
          metrics=ROOT / "data/food500cap/preds_frozen_vit.json.metrics.json"),
+    dict(name="ResNet18+GRU (unf1)", protocol="unf1",
+         history=ROOT / "src/task1/weights/unf1_resnet18_gru.pt.history.json",
+         metrics=ROOT / "data/food500cap/preds_unf1_gru.json.metrics.json"),
+    dict(name="ResNet18+Transformer (unf1)", protocol="unf1",
+         history=ROOT / "src/task1/weights/unf1_resnet18_transformer.pt.history.json",
+         metrics=ROOT / "data/food500cap/preds_unf1_transformer.json.metrics.json"),
+    dict(name="ViT-B/16+Transformer (unf1)", protocol="unf1",
+         history=ROOT / "src/task1/weights/unf1_vit_transformer.pt.history.json",
+         metrics=ROOT / "data/food500cap/preds_unf1_vit.json.metrics.json"),
 ]
-# 解冻版重训完成后，按下面格式追加即可：
-# dict(name="ResNet18+Transformer", protocol="unfreeze1",
-#      history=ROOT / "src/task1/weights/resnet18_transformer.pt.history.json",
-#      metrics=ROOT / "data/food500cap/preds_transformer.json.metrics.json"),
 
 METRICS = [("BLEU-1", "BLEU-1"), ("BLEU-4", "BLEU-4"), ("METEOR", "METEOR"),
            ("ROUGE-L", "ROUGE-L"), ("CIDEr-D", "CIDEr-D")]
@@ -113,9 +118,12 @@ def plot_test(runs):
     ax.set_xticks(x); ax.set_xticklabels(labels)
     ax.set_ylabel("test 分数"); ax.set_ylim(0, max(0.36, max(
         r["metrics"].get(k, 0) for r in runs for k, _ in METRICS) * 1.18))
-    ax.set_title("测试集指标对比（4,938 张，贪心解码）")
-    ax.grid(axis="y", alpha=.3); ax.legend(fontsize=8.5)
-    fig.tight_layout(); fig.savefig(VIZ / "fig_task1_test.png", dpi=200); plt.close(fig)
+    ax.set_title("测试集指标对比（4,938 张，贪心解码）", pad=10)
+    ax.grid(axis="y", alpha=.3)
+    ax.legend(fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.13),
+              frameon=False)
+    fig.tight_layout(); fig.subplots_adjust(bottom=0.30)
+    fig.savefig(VIZ / "fig_task1_test.png", dpi=200); plt.close(fig)
 
 
 def write_csv(runs):
