@@ -1,0 +1,4 @@
+﻿name,protocol,epochs,best_epoch,best_val_bleu4,BLEU-1,BLEU-4,METEOR,ROUGE-L,CIDEr-D,count
+ResNet18+GRU,frozen,15,15,0.02424,0.28507,0.02815,0.18177,0.23798,0.15253,4938
+ResNet18+Transformer,frozen,15,14,0.02191,0.26374,0.02588,0.17909,0.23525,0.14468,4938
+ViT-B/16+Transformer,frozen,15,14,0.02953,0.27586,0.03305,0.18842,0.24803,0.19448,4938

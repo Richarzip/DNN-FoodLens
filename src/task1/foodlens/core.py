@@ -7,6 +7,8 @@ from torch import nn
 from torch.utils.data import Dataset, DataLoader
 from torchvision import models, transforms
 from PIL import Image
+from .encoders import ENCODERS
+from .decoders import DECODERS, TransformerRefiner
 
 def tokens(s):
     return re.findall(r"\w+|[^\w\s]", s.lower())
@@ -68,50 +70,105 @@ def collate(batch):
     x,y=zip(*batch)
     return torch.stack(x), nn.utils.rnn.pad_sequence(y,batch_first=True,padding_value=0)
 
+def resolve_pair(encoder=None, decoder=None, kind=None):
+    """把 (encoder, decoder) 或旧的 kind 名称解析成两个字符串。"""
+    if encoder and decoder:
+        return encoder, decoder
+    if encoder or decoder:
+        raise ValueError('encoder 与 decoder 必须同时给出')
+    if kind not in KINDS:
+        raise ValueError(f'unknown model kind: {kind}')
+    return KINDS[kind]
+
+
+def legacy_state_dict(state):
+    """把旧检查点的键名迁到「encoder.* / decoder.*」两级结构（只改名，不动数值）。
+
+    旧结构：cnn / proj / visual_pos / emb / pos / encoder(文本) / decoder(文本) / gru / out
+    新结构：encoder.{cnn,proj,pos} / decoder.{emb,pos,layers,gru,out}
+    """
+    out = {}
+    for k, v in state.items():
+        if k.startswith(('cnn.', 'proj.')):        nk = 'encoder.' + k
+        elif k == 'visual_pos':                    nk = 'encoder.pos'
+        elif k.startswith('encoder.'):             nk = 'refiner.' + k[len('encoder.'):]  # 旧「编码器」= 现在解码前的 refiner
+        elif k.startswith(('emb.', 'pos.', 'gru.', 'out.')): nk = 'decoder.' + k
+        else:                                      nk = k               # 旧 decoder.layers.* 不变
+        out[nk] = v
+    return out
+
+
+def load_captioner(ck, device='cpu', weights_only=True):
+    """从检查点重建 Captioner，兼容旧键名。返回 (model, vocab)。"""
+    vocab = ck['vocab']
+    encoder, decoder = ck.get('encoder'), ck.get('decoder')
+    if not encoder or not decoder:
+        encoder, decoder = resolve_pair(kind=ck.get('kind'))
+    model = Captioner(len(vocab), encoder=encoder, decoder=decoder).to(device)
+    state = ck['state']
+    if any(k.startswith(('cnn.', 'proj.')) or k == 'visual_pos' for k in state):
+        state = legacy_state_dict(state)
+    model.load_state_dict(state)
+    if ck.get('tied'): model.tie_weights()
+    model.eval()
+    return model, vocab
+
+
+KINDS = {"gru": ("resnet18", "gru"),
+         "transformer": ("resnet18", "transformer"),
+         "vit_b16": ("vit_b16", "transformer")}
+
+
 class Captioner(nn.Module):
-    def __init__(self, size, kind, pretrained=False, dim=256, tie=False):
-        super().__init__(); self.kind=kind
-        net=models.resnet18(weights=models.ResNet18_Weights.DEFAULT if pretrained else None)
-        self.cnn=nn.Sequential(*list(net.children())[:-2])
-        for p in self.cnn.parameters(): p.requires_grad=False
-        self.proj=nn.Linear(512,dim); self.emb=nn.Embedding(size,dim,padding_idx=0)
-        if kind=='gru': self.gru=nn.GRU(dim,dim,batch_first=True)
-        else:
-            self.visual_pos=nn.Parameter(torch.randn(1,49,dim)*.02)
-            self.pos=nn.Embedding(65,dim)
-            self.encoder=nn.TransformerEncoder(nn.TransformerEncoderLayer(dim,8,1024,.1,batch_first=True),2)
-            self.decoder=nn.TransformerDecoder(nn.TransformerDecoderLayer(dim,8,1024,.1,batch_first=True),2)
-        self.out=nn.Linear(dim,size)
+    """视觉编码器 × 文本解码器的组合，数据流只有一条：decoder(encoder(x), y)。
+
+    组合由两个字符串决定（如 ("vit_b16", "transformer")），在构造时查表分派；
+    forward 里没有任何 if/else。新组合只需往 ENCODERS / DECODERS 注册。
+    """
+
+    def __init__(self, size, kind=None, pretrained=False, dim=256, tie=False,
+                 encoder=None, decoder=None):
+        super().__init__()
+        if encoder is None and decoder is None:
+            encoder, decoder = resolve_pair(kind=kind)
+        elif encoder is None or decoder is None:
+            raise ValueError('encoder 与 decoder 必须同时给出')
+        if encoder not in ENCODERS: raise ValueError(f'unknown encoder: {encoder}')
+        if decoder not in DECODERS: raise ValueError(f'unknown decoder: {decoder}')
+        self.encoder_kind, self.decoder_kind, self.dim = encoder, decoder, dim
+        self.kind = kind or ("gru" if decoder == "gru" else
+                             "vit_b16" if encoder == "vit_b16" else "transformer")
+        # 平均池化类解码器不消费位置信息，编码器就不加位置编码（与旧 GRU 权重一致）
+        clean = {"dim": dim, "pretrained": pretrained}
+        if encoder == "resnet18":
+            clean["use_pos"] = decoder != "gru"
+        self.encoder = ENCODERS[encoder](**clean)
+        # Transformer 解码器前多一层对 memory 的自注意力（GRU 组合用 Identity 占位）
+        self.refiner = TransformerRefiner(dim=dim) if decoder == "transformer" else nn.Identity()
+        self.decoder = DECODERS[decoder](vocab=size, dim=dim)
         if tie: self.tie_weights()
 
     def tie_weights(self):
         """输出层与词嵌入共享权重（两者都是 [V, dim]）。"""
-        self.out.weight = self.emb.weight
+        self.decoder.out.weight = self.decoder.emb.weight
         return self
-    # 解冻
+    # 解冻交给编码器自己决定（ResNet 是 children[-k:]，ViT 是 encoder.layers[-k:]）
     def configure_finetuning(self, blocks=0):
-        if blocks not in (0,1,2): raise ValueError('blocks must be 0, 1, or 2')
-        for parameter in self.cnn.parameters(): parameter.requires_grad=False
-        if blocks:
-            for block in list(self.cnn.children())[-blocks:]:
-                for parameter in block.parameters(): parameter.requires_grad=True
+        self.encoder.configure_finetuning(blocks)
 
-    def encode(self,x):
-        self.cnn.eval()
-        with torch.set_grad_enabled(torch.is_grad_enabled() and any(p.requires_grad for p in self.cnn.parameters())):
-            f=self.cnn(x).flatten(2).transpose(1,2)
-        f=self.proj(f)
-        return f.mean(1).unsqueeze(0) if self.kind=='gru' else self.encoder(f+self.visual_pos)
-        
-    def decode(self,m,y):
-        z=self.emb(y)
-        if self.kind=='gru': z,_=self.gru(z,m)
-        else:
-            n=y.size(1); z=z+self.pos(torch.arange(n,device=y.device))[None]
-            mask=torch.ones(n,n,device=y.device,dtype=torch.bool).triu(1)
-            z=self.decoder(z,m,tgt_mask=mask,tgt_key_padding_mask=y.eq(0))
-        return self.out(z)
-    def forward(self,x,y): return self.decode(self.encode(x),y)
+    @property
+    def n_tokens(self):
+        return self.encoder.n_tokens
+
+    def encode(self, x):
+        """图像 -> memory [B, N, dim]（Transformer 组合会先过一遍 refiner）。"""
+        return self.refiner(self.encoder(x))
+
+    def decode(self, memory, y):
+        """memory + 前缀 token -> logits [B, T, V]。"""
+        return self.decoder(memory, y)
+
+    def forward(self, x, y): return self.decode(self.encode(x), y)
     def sample(self,x,max_length=63):
         """RL extension: token IDs and differentiable selected log-probs.
 
@@ -149,7 +206,7 @@ class Captioner(nn.Module):
     @torch.no_grad()
     def _beam(self,x,beam_size,length_penalty):
         """批量 beam search：B 张图 × K 条 beam 一次前向，比逐图循环快很多。"""
-        b=x.size(0); k=min(beam_size,self.out.out_features-3)
+        b=x.size(0); k=min(beam_size,self.decoder.out.out_features-3)
         m=self.encode(x).repeat_interleave(k,0)
         y=torch.full((b*k,1),1,dtype=torch.long,device=x.device)
         scores=torch.full((b*k,),-1e9,device=x.device); scores[::k]=0.
@@ -162,9 +219,9 @@ class Captioner(nn.Module):
             logp=logits.log_softmax(-1)
             if done.any():                      # 已结束的 beam 只能继续输出 EOS
                 logp[done]=-float('inf'); logp[done,2]=0.
-            values,indices=(scores[:,None]+logp).view(b,k*self.out.out_features).topk(k,-1)
-            pick=(rows+indices//self.out.out_features).reshape(-1)
-            y=torch.cat([y[pick],(indices%self.out.out_features).reshape(-1,1)],1)
+            values,indices=(scores[:,None]+logp).view(b,k*self.decoder.out.out_features).topk(k,-1)
+            pick=(rows+indices//self.decoder.out.out_features).reshape(-1)
+            y=torch.cat([y[pick],(indices%self.decoder.out.out_features).reshape(-1,1)],1)
             scores=values.reshape(-1); done=y[:,-1].eq(2)
             lens[(lens==0)&done]=t+1
             if done.all(): break
@@ -206,7 +263,11 @@ class Captioner(nn.Module):
 def main():
     p=argparse.ArgumentParser(); p.add_argument('mode',choices=['train','predict','evaluate'])
     p.add_argument('--train'); p.add_argument('--val'); p.add_argument('--data'); p.add_argument('--root',default='images')
-    p.add_argument('--model',choices=['gru','transformer'],default='gru'); p.add_argument('--checkpoint',default='model.pt')
+    p.add_argument('--model',choices=['gru','transformer','vit_b16'],default='gru',
+                   help='预设组合：gru=ResNet+GRU, transformer=ResNet+Transformer, vit_b16=ViT+Transformer')
+    p.add_argument('--encoder',choices=list(ENCODERS),help='显式指定视觉编码器（与 --decoder 同用）')
+    p.add_argument('--decoder',choices=list(DECODERS),help='显式指定文本解码器（与 --encoder 同用）')
+    p.add_argument('--checkpoint',default='model.pt')
     p.add_argument('--output',default='predictions.json'); p.add_argument('--epochs',type=int,default=20)
     p.add_argument('--batch-size',type=int,default=32); p.add_argument('--seed',type=int,default=42)
     p.add_argument('--beam-size',type=int,default=3); p.add_argument('--length-penalty',type=float,default=1.0)
@@ -229,24 +290,36 @@ def main():
         assert not ({r['image'] for r in tr}&{r['image'] for r in va}), 'Data leakage'
         counts=Counter(t for r in tr for c in r['captions'] for t in tokens(c))
         vocab={s:i for i,s in enumerate(['<pad>','<bos>','<eos>','<unk>']+sorted(t for t,n in counts.items() if n>=2))}
+        encoder,decoder=resolve_pair(a.encoder,a.decoder,a.model)
         initial=None
         if a.init_checkpoint:
             if Path(a.init_checkpoint).resolve()==Path(a.checkpoint).resolve(): raise ValueError('Use a new output checkpoint')
             initial=torch.load(a.init_checkpoint,map_location=device,weights_only=True)
-            if initial['kind']!=a.model: raise ValueError('Model kind mismatch')
+            ipair=(initial.get('encoder'),initial.get('decoder'))
+            if not all(ipair): ipair=resolve_pair(kind=initial['kind'])
+            if a.encoder is None and a.decoder is None:
+                encoder,decoder=ipair                      # 未显式指定时跟随初值检查点
+            elif ipair!=(encoder,decoder):
+                raise ValueError(f'Model mismatch: 初值={ipair}, 当前={(encoder,decoder)}')
             vocab=initial['vocab']
-        model=Captioner(len(vocab),a.model,not a.no_pretrained and initial is None).to(device)
-        if initial: model.load_state_dict(initial['state'])
+        model=Captioner(len(vocab),encoder=encoder,decoder=decoder,
+                        pretrained=not a.no_pretrained and initial is None).to(device)
+        if initial:
+            state=initial['state']
+            if any(k.startswith(('cnn.','proj.')) or k=='visual_pos' for k in state):
+                state=legacy_state_dict(state)
+            model.load_state_dict(state)
         if not a.no_tie_weights: model.tie_weights()
         model.configure_finetuning(a.unfreeze_blocks)
-        visual=[p for p in model.cnn.parameters() if p.requires_grad]
-        decoder=[p for name,p in model.named_parameters() if not name.startswith('cnn.') and p.requires_grad]
+        visual=[p for p in model.encoder.parameters() if p.requires_grad]
+        decoder=[p for name,p in model.named_parameters() if not name.startswith('encoder.') and p.requires_grad]
         opt=torch.optim.AdamW([{'params':decoder,'lr':a.decoder_lr},{'params':visual,'lr':a.encoder_lr}])
         Path(a.checkpoint+'.config.json').write_text(json.dumps(vars(a),indent=2))
         loaders=[DataLoader(Data(r,a.root,vocab),batch_size=a.batch_size,shuffle=i==0,collate_fn=collate) for i,r in enumerate([tr,va])]
         best=float('inf'); best_bleu=-1.; history=[]
         def snapshot():
-            return {'state':model.state_dict(),'vocab':vocab,'kind':a.model,
+            return {'state':model.state_dict(),'vocab':vocab,'kind':model.kind,
+                    'encoder':model.encoder_kind,'decoder':model.decoder_kind,'dim':model.dim,
                     'seed':a.seed,'tied':not a.no_tie_weights}
         if initial:
             model.eval(); total=count=0
@@ -287,10 +360,8 @@ def main():
             Path(a.checkpoint+'.history.json').write_text(json.dumps(history,indent=2))
     else:
         # Load only checkpoints produced by this project or other trusted sources.
-        ck=torch.load(a.checkpoint,map_location=device,weights_only=True); vocab=ck['vocab']; inv={i:s for s,i in vocab.items()}
-        model=Captioner(len(vocab),ck['kind']).to(device); model.load_state_dict(ck['state'])
-        if ck.get('tied'): model.tie_weights()
-        model.eval()
+        ck=torch.load(a.checkpoint,map_location=device,weights_only=True)
+        model,vocab=load_captioner(ck,device); inv={i:s for s,i in vocab.items()}
         rows=read(a.data); predictions=[]
         for r in rows:
             with Image.open(Path(a.root)/r['image']) as im: x=TRANSFORM(im.convert('RGB')).unsqueeze(0).to(device)

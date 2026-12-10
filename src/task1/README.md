@@ -19,6 +19,23 @@ python -m foodlens train --train "$base/data/train.json" --val "$base/data/val.j
 
 GRU实验将模型名与权重文件中的transformer换成gru。微调完成后评估时换成新的runs/transformer_ft.pt。
 
+## 编码器 × 解码器
+
+`foodlens/core.py` 现在是「视觉编码器 × 文本解码器」的组合，组合由两个字符串决定，构造时查表分派，`forward` 里没有分支：
+
+| 组合 | 命令 | 说明 |
+|---|---|---|
+| ResNet18 + GRU | `--encoder resnet18 --decoder gru`（或 `--model gru`） | 整体表示 + RNN |
+| ResNet18 + Transformer | `--encoder resnet18 --decoder transformer`（或 `--model transformer`） | 网格 + 编解码 |
+| ViT-B/16 + Transformer | `--encoder vit_b16 --decoder transformer`（或 `--model vit_b16`） | 视觉 Transformer + 编解码 |
+
+- `--model` 是预设别名，`--encoder/--decoder` 用于显式指定组合，二者同用时以显式组合为准；
+- 检查点新增 `encoder` / `decoder` / `dim` 三个字段，`predict`/`evaluate`/`service` 按字段重建模型；
+- 旧检查点（只有 `cnn.*`、`visual_pos`、`encoder.layers.*` 等键）由 `legacy_state_dict()` 自动迁移键名后 `strict=True` 加载，数值不变；
+- ViT-B/16 首轮会从 `download.pytorch.org` 下载约 330 MB 权重，可设 `TORCH_HOME` 指到可写目录；冻结时只训练 `proj`、refiner 与解码器。
+- Transformer 组合在解码前保留一层对 memory 的自注意力（`TransformerRefiner`），GRU 组合用 `nn.Identity()` 占位，因此两种组合的结构对比只差这一个模块。
+
+
 先在验证集对比beam size=1与3，再比较冻结和解冻；最终方案确定后仅在测试集做最终评估，不使用测试集选beam或学习率。当前代码未添加ResNet50及扩大解码器，便于控制算力和对比变量。微调不保证提升；训练/验证损失日志保存在检查点旁。
 
 ## 单图与扩展

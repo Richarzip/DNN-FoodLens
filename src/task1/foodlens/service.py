@@ -2,7 +2,7 @@
 import argparse, json
 import torch
 from PIL import Image
-from .core import Captioner, TRANSFORM, detok
+from .core import Captioner, TRANSFORM, detok, load_captioner
 from .interfaces import CaptionResult
 
 class CaptionService:
@@ -10,11 +10,8 @@ class CaptionService:
         self.beam_size=beam_size; self.length_penalty=length_penalty
         self.device=device or ('cuda' if torch.cuda.is_available() else 'cpu')
         ck=torch.load(checkpoint,map_location=self.device,weights_only=True)
-        self.vocab=ck['vocab']; self.inv={i:s for s,i in self.vocab.items()}
-        self.model=Captioner(len(self.vocab),ck['kind']).to(self.device)
-        self.model.load_state_dict(ck['state'])
-        if ck.get('tied'): self.model.tie_weights()
-        self.model.eval()
+        self.model,self.vocab=load_captioner(ck,self.device)
+        self.inv={i:s for s,i in self.vocab.items()}
     def predict(self, image):
         with Image.open(image) as im: x=TRANSFORM(im.convert('RGB'))[None].to(self.device)
         ids=self.model.generate(x,self.beam_size,self.length_penalty)[0].tolist()[1:]
