@@ -7,6 +7,8 @@
 
 在**全冻结**协议下，ViT-B/16 的冻结特征明显强于 ResNet18（BLEU-4 +27.5%、CIDEr-D +34.4%，五项指标同向）；
 但三条 loss 曲线到 15 轮仍未走平，且 checkpoint 由 500 张验证子集的 BLEU-4 选出，**当前排名只是阶段性结论**。
+解冻 1 层的 ViT 是目前最好的一组（test CIDEr-D 0.2434）；把解码从贪心换成 **beam=3, lp=1.0**，同一权重
+test CIDEr-D 升到 **0.2714**（+11.5%），代价是 METEOR/ROUGE-L 各降约 0.006/0.012（见 §7）。
 
 ## 1. 数据
 
@@ -75,7 +77,58 @@
 - 建议再试：`unf1_vit_transformer` 跑到 30 轮（当前 20 轮未见平台），或给 ViT 学习率 5e-5 的对照
 - 分析项：ViT 的 BLEU-1 与 BLEU-4 落差（词对但结构不变）、模板坍缩是否随解冻缓解
 
-## 7. 复现
+## 7. 解码策略：beam search（2026-12-10）
+
+**动机**：旧的“beam 三指标齐降”结论来自旧权重（ResNet18+Transformer、15 轮）和旧实现，不能迁移。
+
+**协议（先写死，避免拿 test 调参）**：ckpt 固定为 `unf1_vit_transformer.pt`（该 ckpt 本身由贪心 val BLEU 选出）；
+beam / lp 只在 val（1,977 张）上扫；test 只跑选中的一组、一次。
+
+表 A　val 1,977 张（9 组）
+
+| beam | lp | BLEU-4 | METEOR | ROUGE-L | CIDEr-D |
+|---|---|---|---|---|---|
+| 1 | 0.6 / 1.0 / 1.4 | 0.0367 | 0.2000 | 0.2494 | 0.2416 |
+| 3 | 0.6 | 0.0368 | 0.1919 | 0.2383 | 0.2869 |
+| 3 | 1.0 | 0.0379 | 0.1945 | 0.2385 | **0.2873** |
+| 3 | 1.4 | 0.0407 | 0.2030 | 0.2374 | 0.2711 |
+| 5 | 0.6 | 0.0339 | 0.1865 | 0.2350 | 0.2776 |
+| 5 | 1.0 | 0.0357 | 0.1910 | 0.2363 | 0.2812 |
+| 5 | 1.4 | 0.0385 | 0.2024 | 0.2344 | 0.2658 |
+
+表 B　test 4,938 张（贪心 vs 选中的 beam）
+
+| 解码 | BLEU-4 | METEOR | ROUGE-L | CIDEr-D |
+|---|---|---|---|---|
+| 贪心 | 0.0360 | 0.1981 | 0.2480 | 0.2434 |
+| beam=3, lp=1.0 | 0.0369 | 0.1924 | 0.2361 | **0.2714** |
+
+结论：
+
+1. **beam 有效，但幅度小于 val**：test CIDEr-D 0.2434 → 0.2714（+0.0280，+11.5%）；val 上的 +18.9%
+   含有“用 val 选 lp”的乐观偏差，报告以 test 为准。
+2. **自检通过**：贪心三行（lp 0.6/1.0/1.4）数字完全相同，说明 lp 只在 `_beam` 分支生效。
+3. **收益不是靠变长**：test 平均长度 20.9 → 16.4 词，“and” 连用 ≥2 次的比例 31.2% → 6.7%；
+   贪心存在 `purple purple purple...` 式退化，beam 修掉了它。代价是 METEOR −0.006、ROUGE-L −0.012。
+4. **lp 的方向性**：lp 越大越长（val 平均 15.9 / 16.3 / 19.0 词），BLEU 受益、CIDEr 受损；
+   beam=5 反低于 beam=3（搜索越宽越向高频“安全句”收敛）。
+5. **采纳** `beam=3, lp=1.0` 作为任务一最终解码配置（目标指标为 CIDEr-D）。
+
+### 附：类名条件化的经验上限（oracle 探针，非模型结果）
+
+把**真实类名**拼到预测前面/后面，同一批 test 预测（beam=3）：
+
+| 输出 | BLEU-4 | METEOR | ROUGE-L | CIDEr-D |
+|---|---|---|---|---|
+| beam3 原预测 | 0.0369 | 0.1924 | 0.2361 | 0.2714 |
+| 类名前缀 | 0.0529 | 0.2575 | 0.2653 | **0.6449** |
+| 类名后缀 | 0.0529 | 0.2646 | 0.2435 | 0.6443 |
+
+参照：只输出模板 `a plate of {类名}` 为 CIDEr-D 0.3235；同类随机检索为 0.5830。
+这说明 CIDEr-D 的绝大部分方差由“是否说出菜名 + 是否带上模型已生成的细节”决定，
+而当前模型的短板正是前者（菜名命中 5.9%）。这也解释了其他组 0.4–0.6 的成绩大概率来自分类/检索式输出。
+
+## 8. 复现
 
 ```powershell
 cd D:\FoodLens\src\task1
@@ -93,6 +146,26 @@ python -u -m foodlens evaluate --checkpoint weights\frozen_vit_transformer.pt `
 
 # 汇总图与 CSV
 python D:\FoodLens\tools\plot_task1.py
+
+# 解码策略（§7）：val 扫 beam/lp，再在 test 上跑选中的一组
+python -u -m foodlens evaluate --checkpoint weights\unf1_vit_transformer.pt `
+  --data $d\val_clean.json --root $d\train --output $d\preds_val_b3_lp1.0.json `
+  --beam-size 3 --length-penalty 1.0
+python -u -m foodlens evaluate --checkpoint weights\unf1_vit_transformer.pt `
+  --data $d\test.json --root $d\test --output $d\preds_unf1_vit_beam3.json `
+  --beam-size 3 --length-penalty 1.0
 ```
 
 数据切分脚本：`src/task1/tools/make_split.py`（分层切分）。
+
+---
+
+## 9. 上限分析（2026-12-10，不训练）
+
+详见 `docs/TASK1_BEAM_AND_PROBE_2026-12-10.md`，机器可读版 `data/food500cap/task1_summary_2026-12-10.csv`。三条要点：
+
+1. **解码已定**：beam=3 / lp=1.0，test CIDEr 0.2434 → **0.2714**（+11.5%）；
+2. **命名是瓶颈**：现模型 + 真类名（字符串拼接）= **0.6449**，+ 预测类名（top-1 45.8%）= **0.4103**；
+3. **口径警告**：89.8% 参考含类名、10.2% 不含；不含名组即使 oracle 也只有 0.366，故单参考 CIDEr 不可跨数据集比。
+
+**定位**：这三行是「信息量/上限」分析，不进主表；主表仍是第 3 节的六个纯 image→text 模型。
