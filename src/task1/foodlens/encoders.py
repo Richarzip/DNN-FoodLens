@@ -8,6 +8,16 @@
 import torch
 from torch import nn
 from torchvision import models
+from functools import partial
+
+_VIT_WEIGHTS = {
+    "vit_b_16": models.ViT_B_16_Weights,
+    "vit_l_16": models.ViT_L_16_Weights,
+}
+_VIT_BUILDERS = {
+    "vit_b_16": models.vit_b_16,
+    "vit_l_16": models.vit_l_16,
+}
 
 
 def _needs_grad(module):
@@ -49,25 +59,32 @@ class ResNetGridEncoder(nn.Module):
 
 
 class ViTPatchEncoder(nn.Module):
-    """ViT-B/16 patch token（含 CLS）。输出 [B,197,dim]，不再加位置编码。"""
+    """torchvision ViT（B/16 或 L/16）patch token（含 CLS）。输出 [B,197,dim]，不再加位置编码。
+
+    arch="vit_b_16"（768 维）或 "vit_l_16"（1024 维）；两者 token 数都是 197（224/16）。
+    """
 
     name = "vit_b16"
     n_tokens = 197
 
-    def __init__(self, dim=256, pretrained=True):
+    def __init__(self, dim=256, pretrained=True, arch="vit_b_16"):
         super().__init__()
-        weights = models.ViT_B_16_Weights.DEFAULT if pretrained else None
-        self.vit = models.vit_b_16(weights=weights)
+        if arch not in _VIT_BUILDERS:
+            raise ValueError(f"unsupported torchvision ViT: {arch}")
+        weights = _VIT_WEIGHTS[arch].IMAGENET1K_V1 if pretrained else None
+        self.vit = _VIT_BUILDERS[arch](weights=weights)
         for p in self.vit.parameters():
             p.requires_grad = False
-        self.proj = nn.Linear(768, dim)
+        self.hidden_dim = self.vit.hidden_dim
+        self.proj = nn.Linear(self.hidden_dim, dim)
+        self.name = arch.replace("_", "")          # vitb16 / vitl16
 
     def forward(self, x):
         self.vit.eval()
         with torch.set_grad_enabled(_needs_grad(self.vit)):
-            t = self.vit._process_input(x)                      # [B,196,768] patch token
+            t = self.vit._process_input(x)                      # [B,196,H] patch token
             cls = self.vit.class_token.expand(t.size(0), -1, -1)
-            t = self.vit.encoder(torch.cat([cls, t], dim=1))     # [B,197,768]，已含位置
+            t = self.vit.encoder(torch.cat([cls, t], dim=1))     # [B,197,H]，已含位置
         return self.proj(t)                                    # [B,197,dim]
 
     def configure_finetuning(self, blocks=0):
@@ -80,4 +97,51 @@ class ViTPatchEncoder(nn.Module):
                 p.requires_grad = True
 
 
-ENCODERS = {"resnet18": ResNetGridEncoder, "vit_b16": ViTPatchEncoder}
+class TimmViTEncoder(nn.Module):
+    """任意 timm ViT（DINOv2 / SigLIP / EVA 等）。输出 [B,N,dim]，位置编码由模型内部负责。
+
+    用法示例 arch="vit_large_patch14_dinov2.lvd142m"（DINOv2-L，patch14，224 输入 → 257 token）。
+    需要 `pip install timm`。
+    """
+
+    name = "timm_vit"
+    n_tokens = None                                  # 随 arch / 输入尺寸变化
+
+    def __init__(self, dim=256, pretrained=True, arch="vit_large_patch14_dinov2.lvd142m"):
+        super().__init__()
+        try:
+            import timm
+        except ImportError as e:
+            raise ImportError('TimmViTEncoder 需要 timm：pip install timm') from e
+        self.vit = timm.create_model(arch, pretrained=pretrained, num_classes=0,
+                                     dynamic_img_size=True)
+        for p in self.vit.parameters():
+            p.requires_grad = False
+        self.hidden_dim = self.vit.embed_dim
+        self.proj = nn.Linear(self.hidden_dim, dim)
+        self.name = arch.split(".")[0]
+
+    def forward(self, x):
+        self.vit.eval()
+        with torch.set_grad_enabled(_needs_grad(self.vit)):
+            t = self.vit.forward_features(x)                     # [B,N,H]（含 CLS/GAP token，模型自带位置）
+        return self.proj(t)
+
+    def configure_finetuning(self, blocks=0):
+        if blocks not in (0, 1, 2):
+            raise ValueError('blocks must be 0, 1, or 2')
+        for p in self.vit.parameters():
+            p.requires_grad = False
+        for block in list(self.vit.blocks)[-blocks:] if blocks else []:
+            for p in block.parameters():
+                p.requires_grad = True
+
+
+ENCODERS = {
+    "resnet18": ResNetGridEncoder,
+    "vit_b16": partial(ViTPatchEncoder, arch="vit_b_16"),
+    "vit_l16": partial(ViTPatchEncoder, arch="vit_l_16"),
+    # 更大的 timm 主干（服务器上先 pip install timm）
+    "vit_l14_dino": partial(TimmViTEncoder, arch="vit_large_patch14_dinov2.lvd142m"),
+    "vit_so400m_siglip": partial(TimmViTEncoder, arch="vit_so400m_patch14_siglip_224"),
+}

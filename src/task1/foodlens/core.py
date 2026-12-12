@@ -1,4 +1,4 @@
-"""Train two food captioners. See README.md for JSON schema and commands."""
+﻿"""Train two food captioners. See README.md for JSON schema and commands."""
 import argparse, json, random, re
 from pathlib import Path
 from collections import Counter
@@ -116,7 +116,9 @@ def load_captioner(ck, device='cpu', weights_only=True):
 
 KINDS = {"gru": ("resnet18", "gru"),
          "transformer": ("resnet18", "transformer"),
-         "vit_b16": ("vit_b16", "transformer")}
+         "vit_b16": ("vit_b16", "transformer"),
+         "vit_l16": ("vit_l16", "transformer"),
+         "vit_l14_dino": ("vit_l14_dino", "transformer")}
 
 
 class Captioner(nn.Module):
@@ -263,7 +265,7 @@ class Captioner(nn.Module):
 def main():
     p=argparse.ArgumentParser(); p.add_argument('mode',choices=['train','predict','evaluate'])
     p.add_argument('--train'); p.add_argument('--val'); p.add_argument('--data'); p.add_argument('--root',default='images')
-    p.add_argument('--model',choices=['gru','transformer','vit_b16'],default='gru',
+    p.add_argument('--model',choices=list(KINDS),default='gru',
                    help='预设组合：gru=ResNet+GRU, transformer=ResNet+Transformer, vit_b16=ViT+Transformer')
     p.add_argument('--encoder',choices=list(ENCODERS),help='显式指定视觉编码器（与 --decoder 同用）')
     p.add_argument('--decoder',choices=list(DECODERS),help='显式指定文本解码器（与 --encoder 同用）')
@@ -375,3 +377,4 @@ def main():
             Path(a.output+'.metrics.json').write_text(json.dumps(scores,indent=2)); print(scores)
 
 if __name__=='__main__': main()
+
