@@ -77,8 +77,14 @@ def evaluate(rows):
     hyps=[metric_tokens(r['caption']) for r in rows]
     rouge=RougeScorer(['rougeL'],tokenizer=Tokenizer())
     out={f'BLEU-{n}':corpus_bleu(refs,hyps,weights=tuple([1./n]*n+[0.]*(4-n))) for n in range(1,5)}
+    # METEOR 依赖 wordnet；拿不到语料时降级为 null，其余指标照常算（服务器没网时很有用）。
+    try:
+        meteor=sum(meteor_score(r,h) if h else 0. for r,h in zip(refs,hyps))/len(rows)
+    except Exception as e:                                    # LookupError: nltk_data/corpora/wordnet 缺
+        print(f'[warn] METEOR 跳过：{type(e).__name__}: {e}')
+        meteor=None
     out.update({
-            'METEOR':sum(meteor_score(r,h) if h else 0. for r,h in zip(refs,hyps))/len(rows),
+            'METEOR':meteor,
             'ROUGE-L':sum(max(rouge.score(s,r['caption'])['rougeL'].fmeasure for s in r['references']) for r in rows)/len(rows),
             'CIDEr-D':cider_d([[metric_tokens(s) for s in r['references']] for r in rows],hyps)[0],
             'tokenizer':'NFKC lowercase Unicode letters/digits; punctuation and underscore separate tokens; v1',
