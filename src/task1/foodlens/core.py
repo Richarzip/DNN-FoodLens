@@ -1,4 +1,4 @@
-﻿"""Train two food captioners. See README.md for JSON schema and commands."""
+"""Train two food captioners. See README.md for JSON schema and commands."""
 import argparse, json, random, re
 from pathlib import Path
 from collections import Counter
